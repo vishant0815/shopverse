@@ -58,7 +58,10 @@ class TestOrdersClient:
             orders_client.get_order("SV-9999", "t")
 
     @pytest.mark.parametrize("status", [401, 500, 502, 503])
-    def test_any_other_answer_means_the_service_is_unavailable(self, orders_service, status, caplog):
+    def test_any_other_answer_means_the_service_is_unavailable(self, orders_service, status, caplog, monkeypatch):
+        # The test database is built with the alembic migrations, whose fileConfig() call switches
+        # off loggers that already exist, this one included. Switch it back on for this test.
+        monkeypatch.setattr(orders_client.logger, "disabled", False)
         orders_service.replies.append(reply(status))
         with caplog.at_level(logging.WARNING), pytest.raises(orders_client.OrdersUnavailable):
             orders_client.get_order("SV-1001", "t")
